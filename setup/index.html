@@ -1,0 +1,30 @@
+<!doctype html><meta name=viewport content="width=device-width,initial-scale=1">
+<title>TARSinTESLER setup</title>
+<style>body{font-family:system-ui;background:#111;color:#eee;padding:20px}input,textarea{width:100%;padding:12px;margin:6px 0 14px;border-radius:8px;border:1px solid #444;background:#222;color:#eee}button{padding:14px 22px;border-radius:8px;border:0;background:#e82127;color:#fff;font-size:16px}</style>
+<h2>TARSinTESLER secure setup</h2>
+<p>Values are encrypted in your browser. Only the encrypted block leaves this page. Paste it to Muse.</p>
+<label>Client ID<input id=cid autocomplete=off></label>
+<label>Client Secret<input id=sec type=password autocomplete=off></label>
+<label>VIN<input id=vin autocomplete=off></label>
+<button onclick=enc()>Encrypt</button>
+<textarea id=out rows=8 readonly placeholder="Encrypted block appears here"></textarea>
+<script>
+const PUB=`-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxWINqKaTyfayP0qiKFbq
+T3gdFuOtfuCMmKyFX1PKoeg/kutZpQ5r1IJ2vtTw3Qr+OzvlIwM/KE/Dv6BjnOj2
+jKvEUEXiWikgMhAk87H/fOwo7nsudAU9jEIQqS6+Y3W73NfTAKib9hTXnmGo//DC
+wRoh49bH0CHYDe69zC1jg0/pNmwsnUiRniCI74BtZ1wCBmXxZSnCrCMk5MVha7Ea
+lcyj9hzi7qYGl/oZFgeLgf/YbU6A/gpzJZ/+xH+QJZyViciTUiVb/182AyFXz3kH
+bOHRcsFjJKpWCn/8pmpoJX3hGQ8tEhcOusF1PTPhCAmhTf5fxjt4Zpl08FJy+0tq
+HwIDAQAB
+-----END PUBLIC KEY-----`;
+async function enc(){
+ const pem=PUB.replace(/-----[^-]+-----/g,'').replace(/\s/g,'');
+ const der=Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('spki',der,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+ const data=new TextEncoder().encode(JSON.stringify({client_id:cid.value.trim(),client_secret:sec.value.trim(),vin:vin.value.trim()}));
+ const ct=await crypto.subtle.encrypt({name:'RSA-OAEP'},key,data);
+ out.value=btoa(String.fromCharCode(...new Uint8Array(ct)));
+ out.select();
+}
+</script>
