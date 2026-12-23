@@ -1,1 +1,28 @@
-<!doctype html><title>TARSinTESLER</title><p>TARSinTESLER authorization callback.</p>
+<!doctype html><meta name=viewport content="width=device-width,initial-scale=1">
+<title>TARSinTESLER callback</title>
+<style>body{font-family:system-ui;background:#111;color:#eee;padding:20px}textarea{width:100%;padding:12px;border-radius:8px;background:#222;color:#eee}</style>
+<h2>TARSinTESLER authorization</h2><p id=msg>Encrypting authorization code...</p>
+<textarea id=out rows=8 readonly></textarea>
+<script>
+const PUB=`-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxWINqKaTyfayP0qiKFbq
+T3gdFuOtfuCMmKyFX1PKoeg/kutZpQ5r1IJ2vtTw3Qr+OzvlIwM/KE/Dv6BjnOj2
+jKvEUEXiWikgMhAk87H/fOwo7nsudAU9jEIQqS6+Y3W73NfTAKib9hTXnmGo//DC
+wRoh49bH0CHYDe69zC1jg0/pNmwsnUiRniCI74BtZ1wCBmXxZSnCrCMk5MVha7Ea
+lcyj9hzi7qYGl/oZFgeLgf/YbU6A/gpzJZ/+xH+QJZyViciTUiVb/182AyFXz3kH
+bOHRcsFjJKpWCn/8pmpoJX3hGQ8tEhcOusF1PTPhCAmhTf5fxjt4Zpl08FJy+0tq
+HwIDAQAB
+-----END PUBLIC KEY-----`;
+(async()=>{
+ const q=new URLSearchParams(location.search);
+ const payload={code:q.get('code')||'',state:q.get('state')||'',error:q.get('error')||''};
+ history.replaceState(null,'',location.pathname);
+ const pem=PUB.replace(/-----[^-]+-----/g,'').replace(/\s/g,'');
+ const der=Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('spki',der,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+ const ct=await crypto.subtle.encrypt({name:'RSA-OAEP'},key,new TextEncoder().encode(JSON.stringify(payload)));
+ out.value=btoa(String.fromCharCode(...new Uint8Array(ct)));
+ msg.textContent=payload.error?('Error: '+payload.error):'Copy this encrypted block and paste it to Muse.';
+ out.select();
+})();
+</script>
